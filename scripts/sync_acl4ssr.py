@@ -162,7 +162,7 @@ def rulesets():
 
             # AI static assets use their own selectable policy group.
             if relative == "rulesets/DIRECT/OrAiStatic.list":
-                entries.append(f"ruleset={AI_STATIC_GROUP},{url}")
+                entries.insert(0, f"ruleset={AI_STATIC_GROUP},{url}")
             elif relative == "rulesets/DIRECT/OrCustom.list" and (ROOT / "mihomo" / "GeneralClashConfig.yml").is_file():
                 entries.append(f"ruleset={group},[]RULE-SET,OrCustom")
             else:
@@ -175,15 +175,15 @@ def rulesets():
 
 def merge(upstream):
     lines = upstream.lstrip("\ufeff").splitlines()
-    if not any(line.strip() == "[custom]" for line in lines):
+    custom_start = next((i for i, line in enumerate(lines) if line.strip() == "[custom]"), None)
+    if custom_start is None:
         raise ValueError("Upstream lacks [custom] section")
-    match_indices = [i for i, line in enumerate(lines) if line.strip().startswith("ruleset=")]
-    if not match_indices:
-        raise ValueError("Upstream lacks ruleset= entries")
-    first = match_indices[0]
-    # Only inject inside [custom] before upstream rules; preserve the rest untouched.
-    if lines.index("[custom]") > first:
-        raise ValueError("Unexpected upstream section order")
+    custom_end = next((i for i in range(custom_start + 1, len(lines))
+                       if re.fullmatch(r"\s*\[[^\]]+\]\s*(?:;.*)?", lines[i])), len(lines))
+    first = next((i for i in range(custom_start + 1, custom_end)
+                  if lines[i].lstrip().startswith("ruleset=")), None)
+    if first is None:
+        raise ValueError("Upstream [custom] section lacks ruleset= entries")
     custom = ["; >>> LOCAL REMOTE RULE PROVIDERS >>>", *rulesets(), "; <<< LOCAL REMOTE RULE PROVIDERS <<<", ""]
     lines[first:first] = custom
     return "\n".join(lines) + "\n"
