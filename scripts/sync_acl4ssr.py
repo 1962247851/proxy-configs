@@ -11,13 +11,14 @@ OUTPUT = ROOT / "subconverter" / "ACL4SSR_Online_Full_NoAuto.ini"
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "1962247851/proxy-configs")
 REF = "main"
 # Pin the base so a fresh INI cannot be combined with a cached base that lacks OrCustom.
-CLASH_BASE_REF = "99f221c51d25feb6fc15aaff232d23ef1f2139ec"
+CLASH_BASE_REF = "99f221c51d25feb6b7f2139ec"
 INTERVAL = 3600
 GROUPS = {"DIRECT": "DIRECT", "REJECT": "REJECT", "PROXY": "🚀 节点选择"}
 RULE_TYPES = ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "IP-CIDR", "IP-CIDR6", "GEOIP", "PROCESS-NAME", "PROCESS-PATH", "DST-PORT", "SRC-IP-CIDR", "SRC-PORT", "NETWORK")
 
 
 LIST_GROUPS = {"DIRECT": "🎯 全球直连", "REJECT": "🛑 全球拦截", "PROXY": "🚀 节点选择"}
+AI_STATIC_GROUP = "🤖 AI静态资源"
 
 
 def add_clash_rule_base(content):
@@ -60,7 +61,7 @@ def add_clash_rule_base(content):
 
 
 def add_manual_groups(content):
-    groups = [
+    manual_groups = [
         "🚀 手动切换1",
         "🚀 手动切换2",
         "🚀 手动切换3",
@@ -75,29 +76,35 @@ def add_manual_groups(content):
             name = line.split("=", 1)[1].split("`", 1)[0]
 
             # 不修改手动切换组自身，避免循环引用
-            if name not in groups and name != "🚀 手动切换":
+            if name not in manual_groups and name != "🚀 手动切换":
                 if "`select`" in line:
-                    for group in groups:
+                    for group in manual_groups:
                         reference = f"`[]{group}"
                         if reference not in line:
                             line += reference
 
         result.append(line)
 
-    # 在现有策略组末尾添加三个新组
+    # 在现有策略组末尾添加手动切换组
     definitions = [
         f"custom_proxy_group={group}`select`.*"
-        for group in groups
+        for group in manual_groups
     ]
 
-    # 插入最后一个 custom_proxy_group 后面
+    ai_static_definition = (
+        f"custom_proxy_group={AI_STATIC_GROUP}`select`"
+        "[]DIRECT`[]🚀 节点选择`[]🚀 手动切换"
+        "`[]🚀 手动切换1`[]🚀 手动切换2`[]🚀 手动切换3`[]🔗 中转专用"
+    )
+
+    # 插入在最后一个 custom_proxy_group 之后；AI 静态资源组默认直连。
     last_index = max(
         i for i, line in enumerate(result)
         if line.startswith("custom_proxy_group=")
     )
 
-    for definition in reversed(definitions):
-        if definition not in result:
+    for definition in reversed(definitions + [ai_static_definition]):
+        if not any(line == definition for line in result):
             result.insert(last_index + 1, definition)
 
     return "\n".join(result) + "\n"
@@ -140,6 +147,7 @@ def rulesets():
             relative = file.relative_to(ROOT).as_posix()
             url = f"https://raw.githubusercontent.com/{REPOSITORY}/{REF}/{relative}"
             entries.append(f"ruleset={group},clash-classic:{url},{INTERVAL}")
+
     for folder, group in LIST_GROUPS.items():
         directory = ROOT / "rulesets" / folder
         if not directory.is_dir():
@@ -151,10 +159,15 @@ def rulesets():
                 raise ValueError(f"Empty .list ruleset: {file}")
             relative = file.relative_to(ROOT).as_posix()
             url = f"https://raw.githubusercontent.com/{REPOSITORY}/{REF}/{relative}"
-            if relative == "rulesets/DIRECT/OrCustom.list" and (ROOT / "mihomo" / "GeneralClashConfig.yml").is_file():
+
+            # AI static assets use their own selectable policy group.
+            if relative == "rulesets/DIRECT/OrAiStatic.list":
+                entries.append(f"ruleset={AI_STATIC_GROUP},{url}")
+            elif relative == "rulesets/DIRECT/OrCustom.list" and (ROOT / "mihomo" / "GeneralClashConfig.yml").is_file():
                 entries.append(f"ruleset={group},[]RULE-SET,OrCustom")
             else:
                 entries.append(f"ruleset={group},{url}")
+
     if not entries:
         raise ValueError("No rulesets under rules/ or rulesets/")
     return entries
@@ -183,7 +196,7 @@ def main():
     entries = rulesets()
     # 合并自定义远程规则集
     generated = merge(upstream)
-    # 新增三个手动切换策略组
+    # 新增手动切换策略组和 AI 静态资源策略组
     generated = add_manual_groups(generated)
     # 自动检测并启用自定义 Mihomo 基础配置
     generated = add_clash_rule_base(generated)
