@@ -33,6 +33,71 @@ UNLIMITED_GROUP_NAMES = [name for name, _ in UNLIMITED_GROUPS]
 URL_TEST_URL = "https://www.gstatic.com/generate_204"
 
 
+REGION_GROUPS = {
+    "🇭🇰 香港节点": "🇭🇰",
+    "🇯🇵 日本节点": "🇯🇵",
+    "🇺🇲 美国节点": "🇺🇸|🇺🇲",
+    "🇸🇬 狮城节点": "🇸🇬",
+    "🇨🇳 台湾节点": "🇹🇼",
+    "🇰🇷 韩国节点": "🇰🇷",
+}
+HIGH_RATE_GROUP = "高倍率地区"
+LOW_RATE_GROUP = "低倍率节点"
+
+
+def rate_pattern(number):
+    """Match a labeled decimal rate without matching part of a larger number."""
+    return (
+        rf"(?:^|[^0-9.])(?:{number})\s*(?:倍|[x×](?![a-z0-9]))"
+        rf"|(?:^|[^a-z0-9.])(?:倍率\s*[:：=]?\s*|[x×]\s*)(?:{number})(?![a-z0-9.])"
+    )
+
+
+HIGH_RATE = rate_pattern(r"[2-9][0-9]*(?:\.[0-9]+)?|1[0-9]+(?:\.[0-9]+)?|1\.0*[1-9][0-9]*")
+LOW_RATE = rate_pattern(r"0\.0*[1-9][0-9]*")
+
+
+def add_rate_groups(content):
+    lines = content.splitlines()
+    definitions = []
+    regional_patterns = []
+    for index, line in enumerate(lines):
+        if not line.startswith("custom_proxy_group="):
+            continue
+        group, kind, *members = line.removeprefix("custom_proxy_group=").split("`")
+        if group == "🚀 节点选择":
+            lines[index] += f"`[]{LOW_RATE_GROUP}`[]{HIGH_RATE_GROUP}"
+        if group in REGION_GROUPS and kind == "select":
+            pattern = next(member for member in members if not member.startswith("[]"))
+            # Standalone codes can be followed by a node number, but not by letters.
+            pattern = re.sub(
+                r"(?<=[(|])[a-zA-Z]{2,3}(?=[|)])",
+                lambda match: rf"(?<![a-z]){match[0]}(?![a-z])",
+                pattern,
+            )
+            region = f"(?:{pattern}|{REGION_GROUPS[group]})"
+            regional_patterns.append(region)
+            lines[index] = f"custom_proxy_group={group}`select`(?i)^(?!.*(?:{HIGH_RATE})).*{region}"
+            definitions.append(
+                f"custom_proxy_group={group}-高倍率`select`(?i)^(?=.*{region}).*(?:{HIGH_RATE})"
+            )
+
+    other_group = "其他地区-高倍率"
+    classified = "|".join(regional_patterns)
+    definitions.append(
+        f"custom_proxy_group={other_group}`select`(?i)^(?!.*(?:{classified})).*(?:{HIGH_RATE})"
+    )
+    high_groups = [line.removeprefix("custom_proxy_group=").split("`", 1)[0] for line in definitions]
+    references = "".join(f"`[]{name}" for name in high_groups)
+    definitions.extend((
+        f"custom_proxy_group={LOW_RATE_GROUP}`select`(?i){LOW_RATE}",
+        f"custom_proxy_group={HIGH_RATE_GROUP}`select{references}",
+    ))
+    last_group = max(i for i, line in enumerate(lines) if line.startswith("custom_proxy_group="))
+    lines[last_group + 1:last_group + 1] = definitions
+    return "\n".join(lines) + "\n"
+
+
 def add_clash_rule_base(content):
     base_file = ROOT / "mihomo" / "GeneralClashConfig.yml"
 
@@ -217,6 +282,7 @@ def main():
     generated = merge(upstream)
     # 新增手动切换、无限流量地区测速和 AI 静态资源策略组
     generated = add_manual_groups(generated)
+    generated = add_rate_groups(generated)
     # 自动检测并启用自定义 Mihomo 基础配置
     generated = add_clash_rule_base(generated)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
