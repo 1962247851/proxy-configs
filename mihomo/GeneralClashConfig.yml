@@ -27,6 +27,23 @@ ipv6: true
 # 规则模式：rule（规则） / global（全局代理）/ direct（全局直连）/ script (脚本)
 mode: rule
 
+# BT SOCKS5 专用入站，仅允许来自私有 IPv4 网段的连接转发。
+listeners:
+  - name: bt-socks
+    type: socks
+    listen: 0.0.0.0
+    port: 17891
+    udp: true
+    rule: bt-lan
+
+sub-rules:
+  bt-lan:
+    - SRC-IP-CIDR,127.0.0.0/8,BT 下载
+    - SRC-IP-CIDR,10.0.0.0/8,BT 下载
+    - SRC-IP-CIDR,172.16.0.0/12,BT 下载
+    - SRC-IP-CIDR,192.168.0.0/16,BT 下载
+    - MATCH,REJECT
+
 rule-providers:
   OrCustom:
     # Use a separate cache from the former /getruleset YAML provider.
