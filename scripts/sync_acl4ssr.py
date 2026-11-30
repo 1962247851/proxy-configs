@@ -98,7 +98,7 @@ def add_rate_groups(content):
             continue
         group, kind, *members = line.removeprefix("custom_proxy_group=").split("`")
         if group == "🚀 节点选择":
-            lines[index] += f"`[]{LOW_RATE_GROUP}`[]{HIGH_RATE_GROUP}`[]{MORE_REGIONS_GROUP}`[]{RESIDENTIAL_GROUP}"
+            lines[index] += f"`[]{LOW_RATE_GROUP}`[]{HIGH_RATE_GROUP}`[]{MORE_REGIONS_GROUP}"
         elif group == "🚀 手动切换" or group in MANUAL_GROUPS or group in UNLIMITED_GROUP_NAMES:
             pattern, *options = members
             lines[index] = "`".join((
@@ -204,7 +204,7 @@ def add_manual_groups(content):
 
             # 手动切换和奈飞节点只收录实际节点；业务组可以引用这些组。
             if name not in node_only_groups and "`select`" in line:
-                for group in (*MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES):
+                for group in (*MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES, RESIDENTIAL_GROUP):
                     reference = f"`[]{group}"
                     if reference not in line:
                         line += reference
@@ -222,7 +222,8 @@ def add_manual_groups(content):
     )
 
     ai_static_choices = (
-        "DIRECT", "🚀 节点选择", "🚀 手动切换", *MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES,
+        "DIRECT", "🚀 节点选择", "🚀 手动切换",
+        *MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES, RESIDENTIAL_GROUP,
     )
     ai_static_definition = (
         f"custom_proxy_group={AI_STATIC_GROUP}`select"
@@ -236,7 +237,9 @@ def add_manual_groups(content):
     )
 
     bt_nodes = r"custom_proxy_group=📥 BT专用节点`select`(?i)bt\s*下载"
-    bt_choices = ("📥 BT专用节点", *UNLIMITED_GROUP_NAMES, "🚀 手动切换", "🚀 节点选择")
+    bt_choices = (
+        "📥 BT专用节点", *UNLIMITED_GROUP_NAMES, "🚀 手动切换", "🚀 节点选择", RESIDENTIAL_GROUP,
+    )
     bt_policy = "custom_proxy_group=📥 BT下载`select" + "".join(f"`[]{name}" for name in bt_choices)
     residential = f"custom_proxy_group={RESIDENTIAL_GROUP}`select`住宅"
     for definition in reversed(definitions + [ai_static_definition, bt_nodes, bt_policy, residential]):
