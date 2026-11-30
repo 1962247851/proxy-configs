@@ -20,6 +20,18 @@ RULE_TYPES = ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "IP-C
 LIST_GROUPS = {"DIRECT": "🎯 全球直连", "REJECT": "🛑 全球拦截", "PROXY": "🚀 节点选择"}
 AI_STATIC_GROUP = "🤖 AI静态资源"
 
+# Match the unlimited-traffic label together with the region, regardless of
+# whether the flag/country name appears before or after the label in the node name.
+# SubConverter turns these into url-test groups, which periodically select the
+# lowest-latency matching node. The supported regions match the supplied examples.
+UNLIMITED_GROUPS = [
+    ("🌏 无限流量-日本", "不限流量.*(日本|JP|Japan|🇯🇵)|(日本|JP|Japan|🇯🇵).*不限流量"),
+    ("🌏 无限流量-法国", "不限流量.*(法国|FR|France|🇫🇷)|(法国|FR|France|🇫🇷).*不限流量"),
+    ("🌏 无限流量-美国", "不限流量.*(美国|US|USA|United States|🇺🇸)|(美国|US|USA|United States|🇺🇸).*不限流量"),
+]
+UNLIMITED_GROUP_NAMES = [name for name, _ in UNLIMITED_GROUPS]
+URL_TEST_URL = "https://www.gstatic.com/generate_204"
+
 
 def add_clash_rule_base(content):
     base_file = ROOT / "mihomo" / "GeneralClashConfig.yml"
@@ -78,18 +90,22 @@ def add_manual_groups(content):
             # 不修改手动切换组自身，避免循环引用
             if name not in manual_groups and name != "🚀 手动切换":
                 if "`select`" in line:
-                    for group in manual_groups:
+                    for group in manual_groups + UNLIMITED_GROUP_NAMES:
                         reference = f"`[]{group}"
                         if reference not in line:
                             line += reference
 
         result.append(line)
 
-    # 在现有策略组末尾添加手动切换组
+    # 在现有策略组末尾添加手动切换组和按地区自动测速的无限流量组。
     definitions = [
         f"custom_proxy_group={group}`select`.*"
         for group in manual_groups
     ]
+    definitions.extend(
+        f"custom_proxy_group={name}`url-test`{pattern}`{URL_TEST_URL}`300,50"
+        for name, pattern in UNLIMITED_GROUPS
+    )
 
     ai_static_definition = (
         f"custom_proxy_group={AI_STATIC_GROUP}`select`"
@@ -196,7 +212,7 @@ def main():
     entries = rulesets()
     # 合并自定义远程规则集
     generated = merge(upstream)
-    # 新增手动切换策略组和 AI 静态资源策略组
+    # 新增手动切换、无限流量地区测速和 AI 静态资源策略组
     generated = add_manual_groups(generated)
     # 自动检测并启用自定义 Mihomo 基础配置
     generated = add_clash_rule_base(generated)
