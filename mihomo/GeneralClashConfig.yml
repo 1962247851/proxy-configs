@@ -38,10 +38,10 @@ listeners:
 
 sub-rules:
   bt-lan:
-    - SRC-IP-CIDR,127.0.0.0/8,BT 下载
-    - SRC-IP-CIDR,10.0.0.0/8,BT 下载
-    - SRC-IP-CIDR,172.16.0.0/12,BT 下载
-    - SRC-IP-CIDR,192.168.0.0/16,BT 下载
+    - SRC-IP-CIDR,127.0.0.0/8,📥 BT下载
+    - SRC-IP-CIDR,10.0.0.0/8,📥 BT下载
+    - SRC-IP-CIDR,172.16.0.0/12,📥 BT下载
+    - SRC-IP-CIDR,192.168.0.0/16,📥 BT下载
     - MATCH,REJECT
 
 rule-providers:
