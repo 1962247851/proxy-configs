@@ -87,7 +87,7 @@ def add_manual_groups(content):
         if line.startswith("custom_proxy_group="):
             name = line.split("=", 1)[1].split("`", 1)[0]
 
-            # 不修改手动切换组自身，避免循环引用
+            # 不修改手动切换组自身，避免循环���用
             if name not in manual_groups and name != "🚀 手动切换":
                 if "`select`" in line:
                     for group in manual_groups + UNLIMITED_GROUP_NAMES:
@@ -171,7 +171,10 @@ def rulesets():
         for file in sorted(directory.rglob("*.list")):
             if file.is_symlink() or not file.is_file():
                 continue
-            if not any(line.strip() and not line.lstrip().startswith("#") for line in file.read_text(encoding="utf-8").splitlines():
+            if not any(
+                line.strip() and not line.lstrip().startswith("#")
+                for line in file.read_text(encoding="utf-8").splitlines()
+            ):
                 raise ValueError(f"Empty .list ruleset: {file}")
             relative = file.relative_to(ROOT).as_posix()
             url = f"https://raw.githubusercontent.com/{REPOSITORY}/{REF}/{relative}"
