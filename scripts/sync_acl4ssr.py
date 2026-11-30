@@ -41,6 +41,25 @@ REGION_GROUPS = {
     "🇨🇳 台湾节点": "🇹🇼",
     "🇰🇷 韩国节点": "🇰🇷",
 }
+EXTRA_REGIONS = {
+    "🇩🇪 德国节点": "🇩🇪|德国|Germany|DE",
+    "🇮🇹 意大利节点": "🇮🇹|意大利|Italy|IT",
+    "🇬🇧 英国节点": "🇬🇧|英国|United Kingdom|UK|GB",
+    "🇫🇷 法国节点": "🇫🇷|法国|France|FR",
+    "🇺🇦 乌克兰节点": "🇺🇦|乌克兰|Ukraine|UA",
+    "🇨🇦 加拿大节点": "🇨🇦|加拿大|Canada|CA",
+    "🇹🇭 泰国节点": "🇹🇭|泰国|Thailand|TH",
+    "🇹🇷 土耳其节点": "🇹🇷|土耳其|Turkey|Türkiye|TR",
+    "🇻🇳 越南节点": "🇻🇳|越南|Vietnam|VN",
+    "🇲🇾 马来西亚节点": "🇲🇾|马来西亚|大马|Malaysia|MY",
+    "🇦🇺 澳大利亚节点": "🇦🇺|澳大利亚|澳洲|Australia|AU",
+    "🇮🇩 印度尼西亚节点": "🇮🇩|印度尼西亚|印尼|Indonesia|ID",
+    "🇵🇭 菲律宾节点": "🇵🇭|菲律宾|Philippines|PH",
+    "🇮🇳 印度节点": "🇮🇳|印度(?!尼西亚)|India|IN",
+    "🇷🇺 俄罗斯节点": "🇷🇺|俄罗斯|俄国|Russia|RU",
+}
+MORE_REGIONS_GROUP = "更多地区"
+MANUAL_GROUPS = ("🚀 手动切换1", "🚀 手动切换2", "🚀 手动切换3", "🔗 中转专用")
 HIGH_RATE_GROUP = "高倍率地区"
 LOW_RATE_GROUP = "低倍率节点"
 
@@ -57,41 +76,58 @@ HIGH_RATE = rate_pattern(r"[2-9][0-9]*(?:\.[0-9]+)?|1[0-9]+(?:\.[0-9]+)?|1\.0*[1
 LOW_RATE = rate_pattern(r"0\.0*[1-9][0-9]*")
 
 
+EXCLUDE_HIGH_RATE = rf"(?i)^(?!.*(?:{HIGH_RATE}))"
+
+
+def region_pattern(aliases):
+    # A short country code can be followed by a node number, but not by letters.
+    aliases = re.sub(
+        r"(?:^|(?<=[(|]))[a-zA-Z]{2,3}(?=[|)]|$)",
+        lambda match: rf"(?<![a-z]){match[0]}(?![a-z])",
+        aliases,
+    )
+    return f"(?:{aliases})"
+
+
 def add_rate_groups(content):
     lines = content.splitlines()
-    definitions = []
-    regional_patterns = []
+    regions = {}
     for index, line in enumerate(lines):
         if not line.startswith("custom_proxy_group="):
             continue
         group, kind, *members = line.removeprefix("custom_proxy_group=").split("`")
         if group == "🚀 节点选择":
-            lines[index] += f"`[]{LOW_RATE_GROUP}`[]{HIGH_RATE_GROUP}"
-        if group in REGION_GROUPS and kind == "select":
+            lines[index] += f"`[]{LOW_RATE_GROUP}`[]{HIGH_RATE_GROUP}`[]{MORE_REGIONS_GROUP}"
+        elif group == "🚀 手动切换" or group in MANUAL_GROUPS or group in UNLIMITED_GROUP_NAMES:
+            pattern, *options = members
+            lines[index] = "`".join((
+                f"custom_proxy_group={group}", kind, f"{EXCLUDE_HIGH_RATE}.*(?:{pattern})", *options
+            ))
+        elif group in REGION_GROUPS and kind == "select":
             pattern = next(member for member in members if not member.startswith("[]"))
-            # Standalone codes can be followed by a node number, but not by letters.
-            pattern = re.sub(
-                r"(?<=[(|])[a-zA-Z]{2,3}(?=[|)])",
-                lambda match: rf"(?<![a-z]){match[0]}(?![a-z])",
-                pattern,
-            )
-            region = f"(?:{pattern}|{REGION_GROUPS[group]})"
-            regional_patterns.append(region)
-            lines[index] = f"custom_proxy_group={group}`select`(?i)^(?!.*(?:{HIGH_RATE})).*{region}"
-            definitions.append(
-                f"custom_proxy_group={group}-高倍率`select`(?i)^(?=.*{region}).*(?:{HIGH_RATE})"
-            )
+            region = region_pattern(f"{pattern}|{REGION_GROUPS[group]}")
+            regions[group] = region
+            lines[index] = f"custom_proxy_group={group}`select`{EXCLUDE_HIGH_RATE}.*{region}"
 
+    extra_regions = {name: region_pattern(aliases) for name, aliases in EXTRA_REGIONS.items()}
+    regions.update(extra_regions)
+    definitions = [
+        f"custom_proxy_group={name}`select`{EXCLUDE_HIGH_RATE}.*{region}"
+        for name, region in extra_regions.items()
+    ]
     other_group = "其他地区-高倍率"
-    classified = "|".join(regional_patterns)
-    definitions.append(
-        f"custom_proxy_group={other_group}`select`(?i)^(?!.*(?:{classified})).*(?:{HIGH_RATE})"
+    definitions.extend(
+        f"custom_proxy_group={name}-高倍率`select`(?i)^(?=.*{region}).*(?:{HIGH_RATE})"
+        for name, region in regions.items()
     )
-    high_groups = [line.removeprefix("custom_proxy_group=").split("`", 1)[0] for line in definitions]
-    references = "".join(f"`[]{name}" for name in high_groups)
+    classified = "|".join(regions.values())
+    high_references = "".join(f"`[]{name}-高倍率" for name in regions)
+    daily_references = "".join(f"`[]{name}" for name in extra_regions)
     definitions.extend((
+        f"custom_proxy_group={other_group}`select`(?i)^(?!.*(?:{classified})).*(?:{HIGH_RATE})",
         f"custom_proxy_group={LOW_RATE_GROUP}`select`(?i){LOW_RATE}",
-        f"custom_proxy_group={HIGH_RATE_GROUP}`select{references}",
+        f"custom_proxy_group={HIGH_RATE_GROUP}`select{high_references}`[]{other_group}",
+        f"custom_proxy_group={MORE_REGIONS_GROUP}`select{daily_references}",
     ))
     last_group = max(i for i, line in enumerate(lines) if line.startswith("custom_proxy_group="))
     lines[last_group + 1:last_group + 1] = definitions
@@ -138,13 +174,6 @@ def add_clash_rule_base(content):
 
 
 def add_manual_groups(content):
-    manual_groups = [
-        "🚀 手动切换1",
-        "🚀 手动切换2",
-        "🚀 手动切换3",
-        "🔗 中转专用",
-    ]
-
     lines = content.splitlines()
     result = []
 
@@ -152,10 +181,10 @@ def add_manual_groups(content):
         if line.startswith("custom_proxy_group="):
             name = line.split("=", 1)[1].split("`", 1)[0]
 
-            # 不修改手动切换组自身，避免循环���用
-            if name not in manual_groups and name != "🚀 手动切换":
+            # 不修改手动切换组自身，避免循环引用
+            if name not in MANUAL_GROUPS and name != "🚀 手动切换":
                 if "`select`" in line:
-                    for group in manual_groups + UNLIMITED_GROUP_NAMES:
+                    for group in (*MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES):
                         reference = f"`[]{group}"
                         if reference not in line:
                             line += reference
@@ -165,7 +194,7 @@ def add_manual_groups(content):
     # 在现有策略组末尾添加手动切换组和按地区自动测速的无限流量组。
     definitions = [
         f"custom_proxy_group={group}`select`.*"
-        for group in manual_groups
+        for group in MANUAL_GROUPS
     ]
     definitions.extend(
         f"custom_proxy_group={name}`url-test`{pattern}`{URL_TEST_URL}`300,,50"
