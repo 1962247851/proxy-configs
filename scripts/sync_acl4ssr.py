@@ -103,7 +103,7 @@ def add_manual_groups(content):
         for group in manual_groups
     ]
     definitions.extend(
-        f"custom_proxy_group={name}`url-test`{pattern}`{URL_TEST_URL}`300,50"
+        f"custom_proxy_group={name}`url-test`{pattern}`{URL_TEST_URL}`300,,50"
         for name, pattern in UNLIMITED_GROUPS
     )
 
@@ -171,7 +171,7 @@ def rulesets():
         for file in sorted(directory.rglob("*.list")):
             if file.is_symlink() or not file.is_file():
                 continue
-            if not any(line.strip() and not line.lstrip().startswith("#") for line in file.read_text(encoding="utf-8").splitlines()):
+            if not any(line.strip() and not line.lstrip().startswith("#") for line in file.read_text(encoding="utf-8").splitlines():
                 raise ValueError(f"Empty .list ruleset: {file}")
             relative = file.relative_to(ROOT).as_posix()
             url = f"https://raw.githubusercontent.com/{REPOSITORY}/{REF}/{relative}"
