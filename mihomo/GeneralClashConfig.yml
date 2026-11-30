@@ -38,11 +38,12 @@ listeners:
 
 sub-rules:
   bt-lan:
-    - SRC-IP-CIDR,127.0.0.0/8,📥 BT下载
-    - SRC-IP-CIDR,10.0.0.0/8,📥 BT下载
-    - SRC-IP-CIDR,172.16.0.0/12,📥 BT下载
-    - SRC-IP-CIDR,192.168.0.0/16,📥 BT下载
+    - SUB-RULE,(OR,((SRC-IP-CIDR,127.0.0.0/8),(SRC-IP-CIDR,10.0.0.0/8),(SRC-IP-CIDR,172.16.0.0/12),(SRC-IP-CIDR,192.168.0.0/16))),bt-route
     - MATCH,REJECT
+  bt-route:
+    # 仅明确列出的公共 Tracker 直连，其他 Tracker 和 peer 使用 BT 下载组。
+    - DOMAIN,tracker.renfei.net,DIRECT
+    - MATCH,📥 BT下载
 
 rule-providers:
   OrCustom:
