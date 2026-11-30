@@ -5,7 +5,7 @@
 ## 目录
 
 - `rulesets/DIRECT/*.list`：普通 SubConverter 规则集，注入 `🎯 全球直连`。
-- `rulesets/DIRECT/OrAiStatic.list`：AI 静态资源规则集，注入独立策略组 `🤖 AI静态资源`。
+- `rulesets/DIRECT/OrAiStatic.list`：AI 静态资源规则集，注入独立策略组 `🤖 Ai静态资源`。
 - `rulesets/REJECT/*.list`：普通 SubConverter 规则集，注入 `🛑 全球拦截`。
 - `rulesets/PROXY/*.list`：普通 SubConverter 规则集，注入 `🚀 节点选择`。
 - `rules/DIRECT/*.yaml` / `rules/REJECT/*.yaml` / `rules/PROXY/*.yaml`：可选 Mihomo 远程 classical Rule Provider；保留支持，但默认没有启用，避免重复规则。
@@ -41,8 +41,8 @@
 
 ## AI 静态资源策略组
 
-- `rulesets/DIRECT/OrAiStatic.list` 使用独立策略组 `🤖 AI静态资源`，默认选项为 `DIRECT`。
-- 可切换到 `🚀 节点选择`、`🚀 手动切换`（含 1、2、3）或 `🔗 中转专用`。
+- `rulesets/DIRECT/OrAiStatic.list` 使用独立策略组 `🤖 Ai静态资源`，默认选项为 `DIRECT`。
+- 可切换到 `🚀 节点选择`、`🚀 手动切换`（含 1、2、3）、`🔗 住宅中转专用`或日本、法国、美国的无限流量组。
 - AI 静态资源规则位于个人规则最前面，优先于后续的 AI 平台和漏网之鱼规则。
 - 编辑 `OrAiStatic.list` 后，需要重新更新主订阅。
 - `oaistatic.com` 统一在 `OrAiStatic.list` 中维护，避免在 `OrCustom.list` 中重复添加。

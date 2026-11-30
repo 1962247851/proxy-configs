@@ -11,14 +11,14 @@ OUTPUT = ROOT / "subconverter" / "ACL4SSR_Online_Full_NoAuto.ini"
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "1962247851/proxy-configs")
 REF = "main"
 # Keep the generated INI paired with the base that defines OrCustom and the BT listener.
-CLASH_BASE_REF = "d1da11cb65e71938c48a83dfc2483861599dbba0"
+CLASH_BASE_REF = "48104f2db8bfe177fe2b41137607440b7099a640"
 INTERVAL = 3600
 GROUPS = {"DIRECT": "DIRECT", "REJECT": "REJECT", "PROXY": "🚀 节点选择"}
 RULE_TYPES = ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "IP-CIDR", "IP-CIDR6", "GEOIP", "PROCESS-NAME", "PROCESS-PATH", "DST-PORT", "SRC-IP-CIDR", "SRC-PORT", "NETWORK")
 
 
 LIST_GROUPS = {"DIRECT": "🎯 全球直连", "REJECT": "🛑 全球拦截", "PROXY": "🚀 节点选择"}
-AI_STATIC_GROUP = "🤖 AI静态资源"
+AI_STATIC_GROUP = "🤖 Ai静态资源"
 
 # Match the unlimited-traffic label together with the region, regardless of
 # whether the flag/country name appears before or after the label in the node name.
@@ -58,10 +58,11 @@ EXTRA_REGIONS = {
     "🇮🇳 印度节点": "🇮🇳|印度(?!尼西亚)|India|IN",
     "🇷🇺 俄罗斯节点": "🇷🇺|俄罗斯|俄国|Russia|RU",
 }
-MORE_REGIONS_GROUP = "更多地区"
-MANUAL_GROUPS = ("🚀 手动切换1", "🚀 手动切换2", "🚀 手动切换3", "🔗 中转专用")
-HIGH_RATE_GROUP = "高倍率地区"
-LOW_RATE_GROUP = "低倍率节点"
+MORE_REGIONS_GROUP = "🌏 更多地区"
+MANUAL_GROUPS = ("🚀 手动切换1", "🚀 手动切换2", "🚀 手动切换3", "🔗 住宅中转专用")
+RESIDENTIAL_GROUP = "🏠 住宅节点"
+HIGH_RATE_GROUP = "⚡ 高倍率地区"
+LOW_RATE_GROUP = "🍃 低倍率节点"
 
 
 def rate_pattern(number):
@@ -97,7 +98,7 @@ def add_rate_groups(content):
             continue
         group, kind, *members = line.removeprefix("custom_proxy_group=").split("`")
         if group == "🚀 节点选择":
-            lines[index] += f"`[]{LOW_RATE_GROUP}`[]{HIGH_RATE_GROUP}`[]{MORE_REGIONS_GROUP}"
+            lines[index] += f"`[]{LOW_RATE_GROUP}`[]{HIGH_RATE_GROUP}`[]{MORE_REGIONS_GROUP}`[]{RESIDENTIAL_GROUP}"
         elif group == "🚀 手动切换" or group in MANUAL_GROUPS or group in UNLIMITED_GROUP_NAMES:
             pattern, *options = members
             lines[index] = "`".join((
@@ -115,7 +116,7 @@ def add_rate_groups(content):
         f"custom_proxy_group={name}`select`{EXCLUDE_HIGH_RATE}.*{region}"
         for name, region in extra_regions.items()
     ]
-    other_group = "其他地区-高倍率"
+    other_group = "🌐 其他地区-高倍率"
     definitions.extend(
         f"custom_proxy_group={name}-高倍率`select`(?i)^(?=.*{region}).*(?:{HIGH_RATE})"
         for name, region in regions.items()
@@ -220,10 +221,12 @@ def add_manual_groups(content):
         for name, pattern in UNLIMITED_GROUPS
     )
 
+    ai_static_choices = (
+        "DIRECT", "🚀 节点选择", "🚀 手动切换", *MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES,
+    )
     ai_static_definition = (
-        f"custom_proxy_group={AI_STATIC_GROUP}`select`"
-        "[]DIRECT`[]🚀 节点选择`[]🚀 手动切换"
-        "`[]🚀 手动切换1`[]🚀 手动切换2`[]🚀 手动切换3`[]🔗 中转专用"
+        f"custom_proxy_group={AI_STATIC_GROUP}`select"
+        + "".join(f"`[]{name}" for name in ai_static_choices)
     )
 
     # 插入在最后一个 custom_proxy_group 之后；AI 静态资源组默认直连。
@@ -232,10 +235,11 @@ def add_manual_groups(content):
         if line.startswith("custom_proxy_group=")
     )
 
-    bt_nodes = r"custom_proxy_group=BT 专用节点`select`(?i)bt\s*下载"
-    bt_choices = ("BT 专用节点", *UNLIMITED_GROUP_NAMES, "🚀 手动切换")
-    bt_policy = "custom_proxy_group=BT 下载`select" + "".join(f"`[]{name}" for name in bt_choices)
-    for definition in reversed(definitions + [ai_static_definition, bt_nodes, bt_policy]):
+    bt_nodes = r"custom_proxy_group=📥 BT专用节点`select`(?i)bt\s*下载"
+    bt_choices = ("📥 BT专用节点", *UNLIMITED_GROUP_NAMES, "🚀 手动切换", "🚀 节点选择")
+    bt_policy = "custom_proxy_group=📥 BT下载`select" + "".join(f"`[]{name}" for name in bt_choices)
+    residential = f"custom_proxy_group={RESIDENTIAL_GROUP}`select`住宅"
+    for definition in reversed(definitions + [ai_static_definition, bt_nodes, bt_policy, residential]):
         if not any(line == definition for line in result):
             result.insert(last_index + 1, definition)
 
