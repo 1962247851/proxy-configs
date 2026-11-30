@@ -193,6 +193,7 @@ def add_clash_rule_base(content):
 
 
 def add_manual_groups(content):
+    node_only_groups = (*MANUAL_GROUPS, "🚀 手动切换", "🎥 奈飞节点")
     lines = content.splitlines()
     result = []
 
@@ -200,13 +201,12 @@ def add_manual_groups(content):
         if line.startswith("custom_proxy_group="):
             name = line.split("=", 1)[1].split("`", 1)[0]
 
-            # 不修改手动切换组自身，避免循环引用
-            if name not in MANUAL_GROUPS and name != "🚀 手动切换":
-                if "`select`" in line:
-                    for group in (*MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES):
-                        reference = f"`[]{group}"
-                        if reference not in line:
-                            line += reference
+            # 手动切换和奈飞节点只收录实际节点；业务组可以引用这些组。
+            if name not in node_only_groups and "`select`" in line:
+                for group in (*MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES):
+                    reference = f"`[]{group}"
+                    if reference not in line:
+                        line += reference
 
         result.append(line)
 
