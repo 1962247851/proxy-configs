@@ -10,8 +10,8 @@ SOURCE = "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/
 OUTPUT = ROOT / "subconverter" / "ACL4SSR_Online_Full_NoAuto.ini"
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "1962247851/proxy-configs")
 REF = "main"
-# Pin the base so a fresh INI cannot be combined with a cached base that lacks OrCustom.
-CLASH_BASE_REF = "99f221c51d25feb6fc15aaff232d23ef1f2139ec"
+# Keep the generated INI paired with the base that defines OrCustom and the BT listener.
+CLASH_BASE_REF = "d1da11cb65e71938c48a83dfc2483861599dbba0"
 INTERVAL = 3600
 GROUPS = {"DIRECT": "DIRECT", "REJECT": "REJECT", "PROXY": "🚀 节点选择"}
 RULE_TYPES = ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "IP-CIDR", "IP-CIDR6", "GEOIP", "PROCESS-NAME", "PROCESS-PATH", "DST-PORT", "SRC-IP-CIDR", "SRC-PORT", "NETWORK")
@@ -213,7 +213,9 @@ def add_manual_groups(content):
         if line.startswith("custom_proxy_group=")
     )
 
-    for definition in reversed(definitions + [ai_static_definition]):
+    # Keep an empty BT group from falling back to SubConverter's implicit DIRECT.
+    bt_definition = r"custom_proxy_group=BT 下载`select`(?i)bt\s*下载`[]REJECT"
+    for definition in reversed(definitions + [ai_static_definition, bt_definition]):
         if not any(line == definition for line in result):
             result.insert(last_index + 1, definition)
 
