@@ -134,6 +134,25 @@ def add_rate_groups(content):
     return "\n".join(lines) + "\n"
 
 
+def add_empty_group_fallbacks(content):
+    """Prevent SubConverter from inserting DIRECT into groups with no matching nodes."""
+    lines = content.splitlines()
+    for index, line in enumerate(lines):
+        if not line.startswith("custom_proxy_group="):
+            continue
+        group, kind, *members = line.split("`")
+        if kind == "select":
+            options = []
+        elif kind == "url-test":
+            # The test URL and interval must stay after the group members.
+            members, options = members[:-2], members[-2:]
+        else:
+            continue
+        if not any(member.startswith("[]") for member in members):
+            lines[index] = "`".join((group, kind, *members, "[]REJECT", *options))
+    return "\n".join(lines) + "\n"
+
+
 def add_clash_rule_base(content):
     base_file = ROOT / "mihomo" / "GeneralClashConfig.yml"
 
@@ -213,9 +232,10 @@ def add_manual_groups(content):
         if line.startswith("custom_proxy_group=")
     )
 
-    # Keep an empty BT group from falling back to SubConverter's implicit DIRECT.
-    bt_definition = r"custom_proxy_group=BT 下载`select`(?i)bt\s*下载`[]REJECT"
-    for definition in reversed(definitions + [ai_static_definition, bt_definition]):
+    bt_nodes = r"custom_proxy_group=BT 专用节点`select`(?i)bt\s*下载"
+    bt_choices = ("BT 专用节点", *UNLIMITED_GROUP_NAMES, "🚀 手动切换")
+    bt_policy = "custom_proxy_group=BT 下载`select" + "".join(f"`[]{name}" for name in bt_choices)
+    for definition in reversed(definitions + [ai_static_definition, bt_nodes, bt_policy]):
         if not any(line == definition for line in result):
             result.insert(last_index + 1, definition)
 
@@ -314,6 +334,7 @@ def main():
     # 新增手动切换、无限流量地区测速和 AI 静态资源策略组
     generated = add_manual_groups(generated)
     generated = add_rate_groups(generated)
+    generated = add_empty_group_fallbacks(generated)
     # 自动检测并启用自定义 Mihomo 基础配置
     generated = add_clash_rule_base(generated)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
