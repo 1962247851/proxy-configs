@@ -41,8 +41,8 @@ sub-rules:
     - SUB-RULE,(OR,((SRC-IP-CIDR,127.0.0.0/8),(SRC-IP-CIDR,10.0.0.0/8),(SRC-IP-CIDR,172.16.0.0/12),(SRC-IP-CIDR,192.168.0.0/16))),bt-route
     - MATCH,REJECT
   bt-route:
-    # 仅明确列出的公共 Tracker 直连，其他 Tracker 和 peer 使用 BT 下载组。
-    - DOMAIN,tracker.renfei.net,DIRECT
+    # 国内 peer IP 直连；其他流量走 BT 策略组。仅为已知目标 IP 查询 GeoIP。
+    - GEOIP,CN,DIRECT,no-resolve
     - MATCH,📥 BT下载
 
 rule-providers:
