@@ -61,6 +61,9 @@ EXTRA_REGIONS = {
 MORE_REGIONS_GROUP = "🌏 更多地区"
 MANUAL_GROUPS = ("🚀 手动切换1", "🚀 手动切换2", "🚀 手动切换3", "🔗 住宅中转专用")
 RESIDENTIAL_GROUP = "🏠 住宅节点"
+RESIDENTIAL_SLOTS = (1, 2, 3)
+RESIDENTIAL_GROUPS = (RESIDENTIAL_GROUP, *(f"{RESIDENTIAL_GROUP}{slot}" for slot in RESIDENTIAL_SLOTS))
+RESIDENTIAL_DIALERS = tuple(f"🔗 住宅中转专用{slot}" for slot in RESIDENTIAL_SLOTS)
 HIGH_RATE_GROUP = "⚡ 高倍率地区"
 LOW_RATE_GROUP = "🍃 低倍率节点"
 
@@ -204,7 +207,7 @@ def add_manual_groups(content):
 
             # 手动切换和奈飞节点只收录实际节点；业务组可以引用这些组。
             if name not in node_only_groups and "`select`" in line:
-                for group in (*MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES, RESIDENTIAL_GROUP):
+                for group in (*MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES, *RESIDENTIAL_GROUPS):
                     reference = f"`[]{group}"
                     if reference not in line:
                         line += reference
@@ -223,7 +226,7 @@ def add_manual_groups(content):
 
     ai_static_choices = (
         "DIRECT", "🚀 节点选择", "🚀 手动切换",
-        *MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES, RESIDENTIAL_GROUP,
+        *MANUAL_GROUPS, *UNLIMITED_GROUP_NAMES, *RESIDENTIAL_GROUPS,
     )
     ai_static_definition = (
         f"custom_proxy_group={AI_STATIC_GROUP}`select"
@@ -238,11 +241,19 @@ def add_manual_groups(content):
 
     bt_nodes = r"custom_proxy_group=📥 BT专用节点`select`(?i)bt\s*下载"
     bt_choices = (
-        "📥 BT专用节点", *UNLIMITED_GROUP_NAMES, "🚀 手动切换", "🚀 节点选择", RESIDENTIAL_GROUP,
+        "📥 BT专用节点", *UNLIMITED_GROUP_NAMES, "🚀 手动切换", "🚀 节点选择", *RESIDENTIAL_GROUPS,
     )
     bt_policy = "custom_proxy_group=📥 BT下载`select" + "".join(f"`[]{name}" for name in bt_choices)
-    residential = f"custom_proxy_group={RESIDENTIAL_GROUP}`select`住宅"
-    for definition in reversed(definitions + [ai_static_definition, bt_nodes, bt_policy, residential]):
+    residential = [f"custom_proxy_group={RESIDENTIAL_GROUP}`select`住宅"]
+    residential.extend(
+        rf"custom_proxy_group={RESIDENTIAL_GROUP}{slot}`select`住宅(?:节点)?[ _-]*{slot}(?![0-9.]|\s*(?:倍|[x×]))"
+        for slot in RESIDENTIAL_SLOTS
+    )
+    residential.extend(
+        f"custom_proxy_group={name}`select`{EXCLUDE_HIGH_RATE}(?!.*住宅).*"
+        for name in RESIDENTIAL_DIALERS
+    )
+    for definition in reversed(definitions + [ai_static_definition, bt_nodes, bt_policy, *residential]):
         if not any(line == definition for line in result):
             result.insert(last_index + 1, definition)
 
