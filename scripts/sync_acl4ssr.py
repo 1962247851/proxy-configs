@@ -19,6 +19,13 @@ RULE_TYPES = ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "IP-C
 
 LIST_GROUPS = {"DIRECT": "🎯 全球直连", "REJECT": "🛑 全球拦截", "PROXY": "🚀 节点选择"}
 AI_STATIC_GROUP = "🤖 Ai静态资源"
+ACL4SSR_CLASH = "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash"
+GOOGLE_GROUP = "🔎 Google"
+GOOGLE_CN_GROUP = "🇨🇳 Google中国区"
+GOOGLE_PLAY_GROUP = "📱 GooglePlay服务"
+GOOGLE_DOWNLOAD_GROUP = "📦 GooglePlay下载"
+GITHUB_GROUP = "🐙 GitHub"
+GITHUB_DOWNLOAD_GROUP = "📦 GitHub下载"
 
 # Match the unlimited-traffic label together with the region, regardless of
 # whether the flag/country name appears before or after the label in the node name.
@@ -196,6 +203,48 @@ def add_clash_rule_base(content):
     return "\n".join(lines) + "\n"
 
 
+def add_service_groups(content):
+    upstream_google_cn = f"ruleset=🎯 全球直连,{ACL4SSR_CLASH}/GoogleCN.list"
+    upstream_proxy = f"ruleset=🚀 节点选择,{ACL4SSR_CLASH}/ProxyGFWlist.list"
+    if content.count(upstream_google_cn) != 1 or content.count(upstream_proxy) != 1:
+        raise ValueError("Upstream GoogleCN or ProxyGFWlist insertion point changed")
+
+    # Specific Google rules must precede GoogleCN and the broad Google list.
+    content = content.replace(upstream_google_cn, "\n".join((
+        f"ruleset={GOOGLE_DOWNLOAD_GROUP},[]DOMAIN-SUFFIX,xn--ngstr-lra8j.com",
+        f"ruleset={GOOGLE_PLAY_GROUP},[]DOMAIN-SUFFIX,services.googleapis.cn",
+        f"ruleset={GOOGLE_PLAY_GROUP},{ACL4SSR_CLASH}/Ruleset/GoogleCNProxyIP.list",
+        f"ruleset={GOOGLE_CN_GROUP},{ACL4SSR_CLASH}/GoogleCN.list",
+    )))
+
+    # Separate only hosts dedicated to GitHub distribution. Shared hosts such
+    # as github.com and githubusercontent.com also carry ordinary traffic.
+    github_downloads = ("codeload.github.com", "release-assets.githubusercontent.com",
+                        "objects.githubusercontent.com", "ghcr.io", "pkg-containers.githubusercontent.com")
+    github_domains = ("github.com", "githubusercontent.com", "githubassets.com", "github.io", "github.dev")
+    service_rules = [
+        f"ruleset={group},[]DOMAIN-SUFFIX,{domain}"
+        for group, domains in ((GITHUB_DOWNLOAD_GROUP, github_downloads), (GITHUB_GROUP, github_domains))
+        for domain in domains
+    ]
+    service_rules.append(f"ruleset={GOOGLE_GROUP},{ACL4SSR_CLASH}/Ruleset/Google.list")
+    content = content.replace(upstream_proxy, "\n".join((*service_rules, upstream_proxy)))
+
+    groups = []
+    for group, defaults in (
+        (GOOGLE_GROUP, ("🚀 节点选择", "DIRECT")),
+        (GOOGLE_CN_GROUP, ("DIRECT", "🚀 节点选择")),
+        (GOOGLE_PLAY_GROUP, ("🚀 节点选择", "DIRECT")),
+        (GOOGLE_DOWNLOAD_GROUP, ("🚀 节点选择", "DIRECT")),
+        (GITHUB_GROUP, ("🚀 节点选择", "DIRECT")),
+        (GITHUB_DOWNLOAD_GROUP, (GITHUB_GROUP, "DIRECT", "🚀 节点选择")),
+    ):
+        choices = (*defaults, *REGION_GROUPS, "🚀 手动切换")
+        groups.append(f"custom_proxy_group={group}`select" + "".join(f"`[]{name}" for name in choices))
+    index = content.index("\n", content.rindex("\ncustom_proxy_group=") + 1) + 1
+    return content[:index] + "\n".join(groups) + "\n" + content[index:]
+
+
 def add_manual_groups(content):
     node_only_groups = (*MANUAL_GROUPS, "🚀 手动切换", "🎥 奈飞节点")
     lines = content.splitlines()
@@ -350,7 +399,7 @@ def main():
     # 合并自定义远程规则集
     generated = merge(upstream)
     # 新增手动切换、无限流量地区测速和 AI 静态资源策略组
-    generated = add_manual_groups(generated)
+    generated = add_manual_groups(add_service_groups(generated))
     generated = add_rate_groups(generated)
     generated = add_empty_group_fallbacks(generated)
     # 自动检测并启用自定义 Mihomo 基础配置
