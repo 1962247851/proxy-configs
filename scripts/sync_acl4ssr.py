@@ -26,6 +26,8 @@ GOOGLE_PLAY_GROUP = "📱 GooglePlay服务"
 GOOGLE_DOWNLOAD_GROUP = "📦 GooglePlay下载"
 GITHUB_GROUP = "🐙 GitHub"
 GITHUB_DOWNLOAD_GROUP = "📦 GitHub下载"
+STATIC_GROUP = "🖼️ 静态资源"
+STATIC_DOMAINS = ("cloudfront.net",)
 
 # Match the unlimited-traffic label together with the region, regardless of
 # whether the flag/country name appears before or after the label in the node name.
@@ -228,6 +230,7 @@ def add_service_groups(content):
         for domain in domains
     ]
     service_rules.append(f"ruleset={GOOGLE_GROUP},{ACL4SSR_CLASH}/Ruleset/Google.list")
+    service_rules.extend(f"ruleset={STATIC_GROUP},[]DOMAIN-SUFFIX,{domain}" for domain in STATIC_DOMAINS)
     content = content.replace(upstream_proxy, "\n".join((*service_rules, upstream_proxy)))
 
     groups = []
@@ -238,6 +241,7 @@ def add_service_groups(content):
         (GOOGLE_DOWNLOAD_GROUP, ("🚀 节点选择", "DIRECT")),
         (GITHUB_GROUP, ("🚀 节点选择", "DIRECT")),
         (GITHUB_DOWNLOAD_GROUP, (GITHUB_GROUP, "DIRECT", "🚀 节点选择")),
+        (STATIC_GROUP, ("🚀 节点选择", "DIRECT")),
     ):
         choices = (*defaults, *REGION_GROUPS, "🚀 手动切换")
         groups.append(f"custom_proxy_group={group}`select" + "".join(f"`[]{name}" for name in choices))
