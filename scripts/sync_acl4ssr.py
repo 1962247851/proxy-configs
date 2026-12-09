@@ -26,6 +26,8 @@ GOOGLE_PLAY_GROUP = "📱 GooglePlay服务"
 GOOGLE_DOWNLOAD_GROUP = "📦 GooglePlay下载"
 GITHUB_GROUP = "🐙 GitHub"
 GITHUB_DOWNLOAD_GROUP = "📦 GitHub下载"
+DOCKER_GROUP = "🐳 Docker服务"
+DOCKER_DOMAINS = ("docker.com", "docker.io", "dockerusercontent.com")
 STATIC_GROUP = "🖼️ 静态资源"
 STATIC_DOMAINS = ("cloudfront.net",)
 
@@ -222,13 +224,21 @@ def add_service_groups(content):
     # Separate only hosts dedicated to GitHub distribution. Shared hosts such
     # as github.com and githubusercontent.com also carry ordinary traffic.
     github_downloads = ("codeload.github.com", "release-assets.githubusercontent.com",
-                        "objects.githubusercontent.com", "ghcr.io", "pkg-containers.githubusercontent.com")
+                        "objects.githubusercontent.com", "pkg-containers.githubusercontent.com")
     github_domains = ("github.com", "githubusercontent.com", "githubassets.com", "github.io", "github.dev")
     service_rules = [
+        f"ruleset={DOCKER_GROUP},[]DOMAIN-SUFFIX,{domain}"
+        for domain in DOCKER_DOMAINS
+    ]
+    service_rules.extend(
+        f"ruleset={DOCKER_GROUP},[]DOMAIN-SUFFIX,{domain}"
+        for domain in ("ghcr.io",)
+    )
+    service_rules.extend(
         f"ruleset={group},[]DOMAIN-SUFFIX,{domain}"
         for group, domains in ((GITHUB_DOWNLOAD_GROUP, github_downloads), (GITHUB_GROUP, github_domains))
         for domain in domains
-    ]
+    )
     service_rules.append(f"ruleset={GOOGLE_GROUP},{ACL4SSR_CLASH}/Ruleset/Google.list")
     service_rules.extend(f"ruleset={STATIC_GROUP},[]DOMAIN-SUFFIX,{domain}" for domain in STATIC_DOMAINS)
     content = content.replace(upstream_proxy, "\n".join((*service_rules, upstream_proxy)))
@@ -241,6 +251,7 @@ def add_service_groups(content):
         (GOOGLE_DOWNLOAD_GROUP, ("🚀 节点选择", "DIRECT")),
         (GITHUB_GROUP, ("🚀 节点选择", "DIRECT")),
         (GITHUB_DOWNLOAD_GROUP, (GITHUB_GROUP, "DIRECT", "🚀 节点选择")),
+        (DOCKER_GROUP, ("🚀 节点选择", "DIRECT")),
         (STATIC_GROUP, ("🚀 节点选择", "DIRECT")),
     ):
         choices = (*defaults, *REGION_GROUPS, "🚀 手动切换")
