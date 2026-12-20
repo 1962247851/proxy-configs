@@ -52,3 +52,22 @@
 - `🏠 住宅节点1/2/3` 按名称收录相应编号的住宅节点，例如 `东京-住宅节点1`。
 - 在住宅节点的配置中设置 `dialer-proxy`，分别指向 `🔗 住宅中转专用1`、`🔗 住宅中转专用2` 或 `🔗 住宅中转专用3`。
 - 中转候选排除住宅和高倍率节点。相应组无匹配节点时使用 `REJECT`。
+
+## Mihomo 原生 DNS（可选后处理）
+
+现有 INI 保持兼容。转换器会重建策略组，需要在转换完成后运行 [native_dns.rb](scripts/native_dns.rb)。仅下载原 INI 不会启用此功能。目标为使用单个订阅 provider、Fake-IP blacklist、已缓存规则和节点的 OpenClash。依赖 Ruby 和 Psych，默认配置名为 `OR-SUB.yaml`。
+
+- 路由模式在 OpenClash 的最后一个配置覆写步骤调用 `ruby /etc/openclash/custom/or-native-dns.rb "$1"`。先把脚本安装到该路径，保留原文件备份。要求已存在 oc-cn-domain 和 rule_provider/or-dns-ads.mrs。首次启用前用副本和对应内核的 -t 验证。脚本不管理防火墙、dnsmasq 或客户端的系统 DNS。
+- 便携模式在路由上执行下列命令。输入为转换后的原始配置，输出为私有快照。使用受信任的 SSH/SFTP 连接下载到本人设备，导入支持 inline provider 的 Mihomo 客户端。切勿上传输出文件至公开仓库、在线转换服务或工单。
+
+```sh
+cd /etc/openclash
+umask 077
+ruby custom/or-native-dns.rb --portable config/OR-SUB.yaml /root/mihomo-private.yaml
+```
+
+便携快照内含节点凭据与业务规则，订阅变动后需重新生成。关闭 LAN 共享，移除控制端及 BT 监听，DNS 只监听回环 1053。客户端需要自行接管系统 DNS，并具备 Country.mmdb。首次启动需有可用的不限流量节点，以便下载国内与轻量广告 MRS。保留客户端规则缓存。路由本地广告库与便携版 category-ads-all 的覆盖不同。
+
+DNS-PROXY 默认选择 DNS-AUTO。DNS-NODES 复用节点文件，仅检查匹配的不限流量节点，周期 60 秒，超时 8 秒。探针是 Cloudflare DoH GET 的 HTTP 状态，无法证明其他解析商健康。DNS-FAST、DNS-UNLIMITED 分别用于测速与手动选择。地区、住宅和全量手选可能计费。已有 DoH 连接可能沿用之前的节点。空集拒绝，国外上游不设明文 fallback。国内及节点域名走直连加密 DNS。独立应用的 DoH、IPv6 和系统 DNS 仍需在客户端检查。
+
+回退时恢复原覆写脚本及运行配置，重新加载内核。便携客户端切回原配置即可。
