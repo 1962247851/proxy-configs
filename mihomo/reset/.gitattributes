@@ -1,0 +1,4 @@
+*.command text eol=lf
+*.cmd text eol=crlf
+*.rb text eol=lf
+*.py text eol=lf

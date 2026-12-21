@@ -4,6 +4,8 @@
 
 ## 目录
 
+- [一键恢复 OR-Mihomo 默认策略](mihomo/reset/README.md) · Mac、Windows 和 OpenClash，支持预览、分组恢复、备份与回退。
+
 - `rulesets/DIRECT/*.list`：普通 SubConverter 规则集，注入 `🎯 全球直连`。
 - `rulesets/DIRECT/OrAiStatic.list`：AI 静态资源规则集，注入独立策略组 `🤖 Ai静态资源`。
 - `rulesets/REJECT/*.list`：普通 SubConverter 规则集，注入 `🛑 全球拦截`。
