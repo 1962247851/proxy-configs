@@ -16,7 +16,10 @@
 
 ## RustDesk 与 TUN
 
-基础模板和 OpenClash DNS 后处理均将 `+.ordinaryroad.tech` 加入 Fake-IP 排除列表。订阅转换后，`RustDesk` 和 `rustdesk` 两条进程规则优先走 DIRECT。未添加固定 IP、TUN 路由例外或全局进程检测开关。
+基础模板和 OpenClash DNS 后处理均将 `+.ordinaryroad.tech` 加入 Fake-IP 排除列表。订阅转换后，`RustDesk` 和 `rustdesk` 两条进程规则优先走 DIRECT。共享模板在 `tun.route-exclude-address` 中排除云主机 `43.142.66.116/32`，对采用该设置的所有客户端和该 IP 的所有端口生效。TUN 开关、协议栈和自动路由由客户端管理。
+
+- Clash Verge Rev 更新完整订阅后重开 TUN。在 Mac 执行 `route -n get 43.142.66.116`，核实出口为实际网络接口。若仍走 Clash 的 utun，检查本机 TUN 排除列表是否覆盖订阅，保留原有条目并追加该 /32。
+- OpenClash 常规 DNS 后处理保留输入 TUN 配置。便携导出只从 TUN 配置中继承上述云主机例外，不携带路由器私有网段。云主机换 IP 时同步修改模板和导出脚本，提交后更新生成脚本的 CLASH_BASE_REF 并重新生成 INI。
 
 - FlClash 更新完整订阅后，在实际运行配置中检查上述列表与规则。若客户端覆写 DNS，请在覆写中保留该项。进程匹配需要本机内核能识别进程。DIRECT 流量仍可经过 TUN。
 - OpenClash 无法识别局域网终端的进程，继续依赖 OrCustom 的域名规则。使用本地 DNS 覆写时同步更新 `scripts/native_dns.rb`。便携快照需要重新导出。

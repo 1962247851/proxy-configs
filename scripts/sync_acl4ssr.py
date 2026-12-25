@@ -11,7 +11,7 @@ OUTPUT = ROOT / "subconverter" / "ACL4SSR_Online_Full_NoAuto.ini"
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "1962247851/proxy-configs")
 REF = "main"
 # Keep the generated INI paired with the base that defines OrCustom and the BT listener.
-CLASH_BASE_REF = "5ac20b6afe0a366eca25fab32c156f33f7adbd6f"
+CLASH_BASE_REF = "54b3ff43fafd388f5bf19868a99c839a0b3c576c"
 INTERVAL = 3600
 GROUPS = {"DIRECT": "DIRECT", "REJECT": "REJECT", "PROXY": "🚀 节点选择"}
 RULE_TYPES = ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "IP-CIDR", "IP-CIDR6", "GEOIP", "PROCESS-NAME", "PROCESS-PATH", "DST-PORT", "SRC-IP-CIDR", "SRC-PORT", "NETWORK")

@@ -28,7 +28,11 @@ if portable
   pp[key] = {'type'=>'inline','payload'=>nodes,'override'=>provider.fetch('override',{}).dup}
   source = {'type'=>'inline','payload'=>load_yaml.call(File.join('/etc/openclash',path)).fetch('proxies').select{|n| n['name'].match?(Regexp.new(pattern))}}
   abort 'No unlimited nodes for bootstrap' if source['payload'].empty?
+  # Keep the shared host exception without exporting router-specific TUN settings.
+  rustdesk_host = '43.142.66.116/32'
+  export_rustdesk = Array(c.dig('tun', 'route-exclude-address')).include?(rustdesk_host)
   c.select!{|k,_| %w[ipv6 mode log-level unified-delay dns proxy-providers proxy-groups rule-providers rules].include?(k)}
+  c['tun'] = {'route-exclude-address'=>[rustdesk_host]} if export_rustdesk
   c['allow-lan'] = false
   c['dns']['listen'] = '127.0.0.1:1053'
   rp.each_value do |r|
