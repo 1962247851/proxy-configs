@@ -14,6 +14,14 @@
 - `scripts/sync_acl4ssr.py`：下载最新 ACL4SSR_Online_Full_NoAuto.ini 并自动插入自定义规则。
 - `.github/workflows/sync-acl4ssr.yml`：每 6 小时、手动或规则文件变动时运行。
 
+## RustDesk 与 TUN
+
+基础模板和 OpenClash DNS 后处理均将 `+.ordinaryroad.tech` 加入 Fake-IP 排除列表。订阅转换后，`RustDesk` 和 `rustdesk` 两条进程规则优先走 DIRECT。未添加固定 IP、TUN 路由例外或全局进程检测开关。
+
+- FlClash 更新完整订阅后，在实际运行配置中检查上述列表与规则。若客户端覆写 DNS，请在覆写中保留该项。进程匹配需要本机内核能识别进程。DIRECT 流量仍可经过 TUN。
+- OpenClash 无法识别局域网终端的进程，继续依赖 OrCustom 的域名规则。使用本地 DNS 覆写时同步更新 `scripts/native_dns.rb`。便携快照需要重新导出。
+- 测试时保留 TUN，重新打开 RustDesk，用普通 ID 连接并检查会话类型。若仍失败，用 ID 加 `/r` 对照。真实 DNS 无法保证打洞成功。
+
 ## 使用步骤
 
 1. 将压缩包内文件上传到公开仓库 `1962247851/proxy-configs` 的 `main` 分支（合并/覆盖相同路径）。

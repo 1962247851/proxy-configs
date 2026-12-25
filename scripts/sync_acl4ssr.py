@@ -11,7 +11,7 @@ OUTPUT = ROOT / "subconverter" / "ACL4SSR_Online_Full_NoAuto.ini"
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "1962247851/proxy-configs")
 REF = "main"
 # Keep the generated INI paired with the base that defines OrCustom and the BT listener.
-CLASH_BASE_REF = "e39217ef1391ec23a2055a11fd6c251d1995165f"
+CLASH_BASE_REF = "5ac20b6afe0a366eca25fab32c156f33f7adbd6f"
 INTERVAL = 3600
 GROUPS = {"DIRECT": "DIRECT", "REJECT": "REJECT", "PROXY": "🚀 节点选择"}
 RULE_TYPES = ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-REGEX", "IP-CIDR", "IP-CIDR6", "GEOIP", "PROCESS-NAME", "PROCESS-PATH", "DST-PORT", "SRC-IP-CIDR", "SRC-PORT", "NETWORK")
@@ -387,7 +387,10 @@ def rulesets():
 
     if not entries:
         raise ValueError("No rulesets under rules/ or rulesets/")
-    return entries
+    # Local clients can identify RustDesk. A router cannot see LAN client
+    # processes, so keep normal domain routing and its process mode intact.
+    return ["ruleset=DIRECT,[]PROCESS-NAME,RustDesk",
+            "ruleset=DIRECT,[]PROCESS-NAME,rustdesk", *entries]
 
 
 def merge(upstream):
