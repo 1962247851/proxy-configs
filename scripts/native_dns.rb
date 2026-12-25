@@ -70,7 +70,7 @@ domestic = %w[https://223.5.5.5/dns-query https://1.12.12.12/dns-query]
 direct = domestic.map{|s| s+'#DIRECT'}
 d = c.fetch('dns')
 abort 'Expected Fake-IP blacklist' unless d['fake-ip-filter-mode'] == 'blacklist'
-d['fake-ip-filter'] |= %w[rule-set:oc-cn-domain rule-set:or-dns-ads +.lan +.local +.home.arpa]
+d['fake-ip-filter'] |= %w[rule-set:oc-cn-domain rule-set:or-dns-ads +.ordinaryroad.tech +.lan +.local +.home.arpa]
 d.delete_if{|k,_| %w[fallback fallback-filter direct-nameserver direct-nameserver-follow-policy proxy-server-nameserver-policy].include?(k)}
 d.merge!('enable'=>true,'respect-rules'=>true,'prefer-h3'=>false,'use-hosts'=>true,
   'default-nameserver'=>domestic,'proxy-server-nameserver'=>direct,
